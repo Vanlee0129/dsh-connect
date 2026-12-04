@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import QRCode from 'qrcode'
 import { isLoopback, readConfig } from './config.js'
 import { runConnector } from './connector.js'
@@ -22,6 +23,18 @@ export function apply(ctx) {
     : { state: cfg ? 'external' : 'unconfigured' }
   if (connector) ctx.effect(() => () => connector.stop(), 'DSH Connect cloudflared')
 
+  for (const [file, type] of [['connect.css', 'text/css; charset=utf-8'], ['logo.svg', 'image/svg+xml']]) {
+    const content = readFileSync(new URL(file, import.meta.url))
+    ctx.effect(() => webServer.register({
+      kind: 'exact', path: `/dsh-connect/${file}`,
+      handler(request, response) {
+        if (request.method !== 'GET') return send(response, 405, { error: 'Method not allowed.' })
+        response.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' })
+        response.end(content)
+      },
+    }), `DSH Connect ${file}`)
+  }
+
   ctx.effect(() => connection.fetch.register({
     path: desktopPath,
     methods: ['GET', 'POST'],
@@ -30,7 +43,9 @@ export function apply(ctx) {
       const json = (value, status = 200) => Response.json(value, { status, headers: noStore })
       // DSH supplies a synthetic URL to Fetch handlers; Host is the actual request authority.
       if (request.headers.get('host') !== new URL(localOrigin()).host) return json({ error: 'Open DSH on its local address.' }, 403)
-      if (request.method === 'GET') return json({ ...(await connectorStatus()), pending: pairing.status() })
+      if (request.method === 'GET') return json({
+        ...(await connectorStatus()), hostname: cfg?.endpoint.host, pending: pairing.status(),
+      })
       if (request.headers.get('origin') !== localOrigin()) return json({ error: 'Origin differs from the local DSH address.' }, 403)
       const body = await request.json().catch(() => null)
       if (body?.action === 'cancel') {
@@ -57,7 +72,7 @@ export function apply(ctx) {
           !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress)) {
         return send(response, 403, { error: 'Use the configured tunnel address.' })
       }
-      if (request.method === 'GET') return sendPhonePage(response, noStore)
+      if (request.method === 'GET') return sendPhonePage(response, noStore, request.headers['accept-language'])
       if (request.method !== 'POST') return send(response, 405, { error: 'Method not allowed.' })
       if (request.headers.origin !== cfg.endpoint.origin ||
           request.headers['content-type'] !== 'application/json') {

@@ -1,85 +1,46 @@
-# DSH Connect
+<p align="center">
+  <img src="./docs/images/logo.png" width="72" height="72" alt="DSH Connect logo">
+</p>
 
-**[English](./README.md)** · [简体中文](./README.zh-CN.md)
+<h1 align="center">DSH Connect</h1>
 
-Open the DeepSeek Harness running on your computer or NAS from your phone. Scan a QR code, confirm the same six-digit code on both screens, and approve the phone from your computer. Your phone opens the standard DSH Web interface, where you can view conversations, send messages, and handle approvals.
+<p align="center">Use the DeepSeek Harness running on your computer or NAS from your phone.</p>
 
-| On your computer · Approve the device | On your phone · Check the code |
-| :---: | :---: |
-| <img src="./docs/images/desktop-approval.png" width="400" alt="DSH Connect desktop dialog showing the six-digit code and Approve device button"> | <img src="./docs/images/phone-pairing.png" width="300" alt="DSH Connect phone page showing the same six-digit code while waiting for approval"> |
+<p align="center">
+  <a href="#install"><strong>Install</strong></a> ·
+  <a href="./docs/setup.md">Setup guide</a> ·
+  <a href="https://github.com/Vanlee0129/dsh-connect/releases">Releases</a> ·
+  <a href="./README.zh-CN.md">简体中文</a>
+</p>
 
-_Screenshots from a test pairing. The current plugin interface uses Simplified Chinese._
+<p align="center">Inspired by <a href="https://t3.codes/docs/remote-access">T3 Connect</a>.</p>
 
-## How the connection works
+![DSH Connect on a computer and phone, showing the same six-digit code before the computer approves the connection](./docs/images/connect-en.webp)
 
-The phone connects over HTTPS through your own Cloudflare Tunnel. DSH can stay bound to the loopback interface on the host.
+## Keep working from your phone
 
-```mermaid
-flowchart LR
-    phone["Phone browser"] -->|HTTPS| edge["Cloudflare"]
-    connector["cloudflared on host"] -->|Outbound tunnel| edge
-    connector --> dsh["DSH Web · 127.0.0.1:3080"]
-    desktop["Desktop browser"] -->|Pair and approve locally| dsh
-```
-
-DSH Connect adapts T3 Connect's outbound tunnel design, readiness checks, and restart backoff. [Source and license credits](./NOTICE) · [T3 Connect architecture](https://github.com/pingdotgg/t3code/blob/0ccc538df5376d612b7294485a6ee224c2870855/docs/internals/06_t3-connect.md)
+- **Pick up the same conversations.** Read replies, send messages, and handle tool approvals in DSH Web while DeepSeek Harness keeps running on your host.
+- **Pair once.** Scan a one-time QR code or open a link, compare six digits, and approve on your computer. Your phone opens DSH in its browser and uses the normal DSH session.
+- **Use your own tunnel.** Run on a computer or NAS with your own Cloudflare Tunnel and hostname. DSH listens on loopback, so there is no router port forwarding to set up.
 
 ## Install
 
-You need Node.js 24.9 or later, DSH `0.2.2-rc.5`, and pnpm. In DSH Discover, add this URL under **Custom plugin indexes**, then install **DSH Connect**.
-
-```text
-https://raw.githubusercontent.com/Vanlee0129/dsh-connect/main/market/index.json
-```
-
-You can also install the beta directly from GitHub.
+Requires DSH `0.2.2-rc.5`, Node.js 24.9 or newer, and pnpm.
 
 ```sh
-dsh plugin --profile web add github:Vanlee0129/dsh-connect#v0.3.0-beta.1
+dsh plugin --profile web add github:Vanlee0129/dsh-connect#v0.3.0-beta.2
 ```
 
-A `.tgz` package is also available. To upgrade an older installation, run `dsh plugin --profile web remove dsh-connect-nas`, install the new version, and restart DSH. [GitHub Releases](https://github.com/Vanlee0129/dsh-connect/releases)
+You can also add the [DSH Discover index](https://raw.githubusercontent.com/Vanlee0129/dsh-connect/main/market/index.json) under **Custom plugin indexes**, or download the [beta package](https://github.com/Vanlee0129/dsh-connect/releases/tag/v0.3.0-beta.2).
 
-## Set up your tunnel
+## Connect your phone
 
-1. Create a remotely managed Cloudflare Tunnel. Route a public hostname such as `dsh.example.com` to `http://127.0.0.1:3080`. Preserve the original HTTP Host header and enable HTTPS and WebSocket support. [Cloudflare Tunnel setup](https://developers.cloudflare.com/tunnel/get-started/)
-2. Install `cloudflared` 2025.4.0 or later on the DSH host. Save the Cloudflare tunnel token to a local file with permissions set to `0600`. If you run DSH and the connector in containers, put them in the same network namespace so the connector can reach the loopback origin. [Cloudflare token file option](https://developers.cloudflare.com/tunnel/reference/run-parameters/#token-file)
-3. Start DSH on that host.
+1. Set up a Cloudflare Tunnel to the DSH host and start DSH with your public hostname. [Setup guide](./docs/setup.md)
+2. Open **DSH Connect** in your local DSH sidebar. Select **Generate QR code** and scan it with your phone, or use **Copy link**.
+3. On your phone, select **Request access**. Check that both screens show the same six digits, then select **Approve device** on the computer. The phone opens DSH Web.
 
-```sh
-export DSH_CONNECT_URL=https://dsh.example.com
-export DSH_CONNECT_TUNNEL_TOKEN_FILE=/absolute/path/cloudflared-token
-dsh web --host 127.0.0.1 --port 3080 --trusted-host dsh.example.com --no-open
-```
+The illustrations show a test pairing. Your QR code and link are valid for five minutes and can be claimed by one device.
 
-Set `DSH_CONNECT_CLOUDFLARED` if you need to specify the path to the connector binary. If a system service already runs the tunnel, omit both `DSH_CONNECT_TUNNEL_TOKEN_FILE` and `DSH_CONNECT_CLOUDFLARED`.
+## Project credits
 
-On your computer, open the local sign-in URL printed by DSH, including its original port. If DSH runs on a NAS, forward that port first with `ssh -N -L 3080:127.0.0.1:3080 nas-host`. The phone connects to the Cloudflare HTTPS hostname. For a team deployment, you can apply Cloudflare Access to the whole hostname. [DSH reverse proxy guide](https://deepseek-harness.github.io/deepseek-harness/en/guide/public-deployments)
-
-## Pair your phone
-
-```mermaid
-flowchart LR
-    qr["Computer generates a QR code"] --> scan["Phone scans and requests access"]
-    scan --> compare["Check the six digits on both screens"]
-    compare --> approve["Approve on the computer"]
-    approve --> open["Phone opens DSH Web"]
-```
-
-1. On your computer, open **DSH Connect** in the DSH sidebar and click **生成配对二维码** (Generate pairing QR code). Each code is valid for five minutes and can be claimed by one device.
-2. Scan the QR code with your phone and tap **连接这台设备** (Connect this device). Check that both screens show the same six digits, then click **批准设备** (Approve device) on your computer. If you do not recognize the request, cancel it and generate a new code.
-3. After approval, the phone opens the same DSH Web instance. DSH manages the signed-in session, its duration, and tool permissions. Canceling a pairing invalidates its unused link.
-
-Traffic passes through Cloudflare and follows its trust model. Grant pairing access to people authorized to use your DSH instance.
-
-## Develop
-
-```sh
-npm ci
-npm test
-npm pack
-```
-
-This is a beta. The pairing flow was tested with DSH and a local HTTPS endpoint. Deploying through Cloudflare requires your own hostname and tunnel.
-
-[MIT License](./LICENSE)
+DSH Connect is an independent, MIT-licensed plugin for DeepSeek Harness. T3 Connect inspired the remote access experience and informed how the connector checks readiness and retries. [T3 Connect](https://t3.codes/docs/remote-access) · [Source attribution](./NOTICE) · [License](./LICENSE)

@@ -1,0 +1,194 @@
+.dsc {
+  color-scheme: light dark;
+  --paper: light-dark(#fcfbf7, #1b201e);
+  --panel: light-dark(#f2f1e9, #242b27);
+  --line: light-dark(#dcded3, #414941);
+  --ink: light-dark(#202822, #f1f0e8);
+  --muted: light-dark(#505e56, #b9c5bb);
+  --accent: light-dark(#24634e, #a6dbc1);
+  --on-accent: light-dark(#fff, #14291f);
+  --tint: light-dark(#e2eee6, #263c31);
+  --danger: light-dark(#973a2a, #ffb19c);
+  color: var(--ink);
+  font: 500 14px/1.5 "Avenir Next", "Segoe UI", sans-serif;
+}
+.dsc *, .dsc *::before, .dsc *::after { box-sizing: border-box; }
+.dsc h1, .dsc h2, .dsc p { margin: 0; }
+.dsc h1, .dsc h2 {
+  font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+  font-weight: 500;
+  letter-spacing: -.035em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.dsc h1 { font-size: clamp(32px, 7vw, 44px); }
+.dsc h2 { font-size: clamp(26px, 4.5vw, 36px); }
+.dsc button, .dsc input { font: inherit; }
+.dsc button { cursor: pointer; }
+.dsc button:disabled { cursor: default; opacity: .55; }
+.dsc button:focus-visible, .dsc input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.dsc [hidden] { display: none !important; }
+.dsc-mark {
+  display: block;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 11px;
+  background: #184634 url("./logo.svg") center / contain no-repeat;
+}
+.dsc-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.dsc-brand .dsc-mark { width: 36px; height: 36px; border-radius: 9px; }
+.dsc-copy { color: var(--muted); max-width: 44ch; }
+.dsc-button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 16px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.dsc-button:hover:not(:disabled) { background: var(--panel); }
+.dsc-button.dsc-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.dsc-button.dsc-primary:hover:not(:disabled) { filter: brightness(.91); }
+.dsc-action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.dsc-problem { color: var(--danger); }
+.dsc-inline-note:empty { display: none; }
+.dsc-code {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 12px 12px 12px calc(12px + .14em);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--accent);
+  font: 600 clamp(26px, 8vw, 40px)/1.2 "SFMono-Regular", Consolas, monospace;
+  letter-spacing: .14em;
+}
+.dsc-status { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); }
+.dsc-status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  margin-top: 6px;
+  background-color: currentColor;
+  flex: 0 0 auto;
+}
+.dsc-status[data-state="ready"], .dsc-status[data-state="external"] { color: var(--accent); }
+.dsc-status[data-state="connector-error"], .dsc-status[data-state="check-ingress"] { color: var(--danger); }
+
+.dsc-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-height: 34px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.dsc-launch:hover { background: light-dark(#0000000a, #ffffff10); }
+.dsc-launch .dsc-mark { width: 19px; height: 19px; border-radius: 5px; }
+.dsc-launch:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+dialog.dsc-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(720px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 0 24px 88px #0005;
+}
+.dsc-dialog::backdrop { background: #10181480; }
+.dsc-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.dsc-dialog-header form { margin: 0; }
+.dsc-close {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--muted);
+  background: transparent;
+  line-height: 1 !important;
+}
+.dsc-close:hover { background: var(--panel); }
+.dsc-close span { font-size: 24px; }
+.dsc-grid { display: grid; grid-template-columns: 228px minmax(0, 1fr); }
+.dsc-side, .dsc-stage { display: grid; align-content: start; gap: 16px; padding: 24px; min-width: 0; }
+.dsc-side { background: var(--panel); border-right: 1px solid var(--line); }
+.dsc-side .dsc-status { padding-top: 12px; border-top: 1px solid var(--line); }
+.dsc-host { color: var(--muted); overflow-wrap: anywhere; font: 500 12px/1.5 "SFMono-Regular", Consolas, monospace; }
+.dsc-stage { min-height: 284px; }
+.dsc-qr {
+  display: block;
+  width: min(184px, 100%);
+  height: auto;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.dsc-link {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.dsc-phone {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--panel);
+}
+.dsc-phone main {
+  max-width: 440px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: max(28px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
+}
+.dsc-phone .dsc-brand { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.dsc-phone-content {
+  display: grid;
+  gap: 16px;
+  margin-top: clamp(32px, 8vh, 64px);
+  border-top: 3px solid var(--accent);
+  border-radius: 0 0 14px 14px;
+  padding: 24px 20px;
+  background: var(--paper);
+}
+.dsc-phone-content .dsc-primary { min-height: 48px; margin-top: 4px; }
+.dsc-phone-content .dsc-code { margin: 4px 0; }
+.dsc-phone-content .dsc-status { font-size: 13px; }
+@media (max-width: 590px) {
+  .dsc-grid { grid-template-columns: 1fr; }
+  .dsc-side { border-right: 0; border-bottom: 1px solid var(--line); }
+  .dsc-side, .dsc-stage { padding: 16px; gap: 12px; }
+  .dsc-stage { min-height: 0; }
+  .dsc-dialog-header { padding: 8px 16px; }
+}
