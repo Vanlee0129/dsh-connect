@@ -42,6 +42,7 @@ export function sendPhonePage(response, noStore, acceptLanguage = '') {
   response.end(`<!doctype html>
 <html lang="${language}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>DSH Connect</title><link rel="stylesheet" href="/dsh-connect/connect.css">
 <link rel="icon" href="/dsh-connect/logo.svg" type="image/svg+xml">
 </head><body class="dsc dsc-phone"><main>

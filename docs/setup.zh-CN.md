@@ -44,6 +44,7 @@ flowchart LR
 
 - 配对链接五分钟有效。如果链接过期或两端的确认码不同，取消请求并重新生成链接。
 - 电脑端配对面板跟随 DSH 的语言设置，手机配对页跟随手机浏览器的首选语言。其他语言默认显示英文。
+- 电脑端配对面板继承 DSH 当前的外观和字体设置。独立的手机配对页使用 DSH 的默认浅色和深色配色，并跟随手机的系统外观。 [DSH Web UI 样式规范](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/web-styling.md)
 - 登录会话和工具权限由 DSH 管理。取消配对会使尚未兑换的链接失效。已登录的手机遵循 DSH 的会话策略。
 
 测试版的配对流程在 DSH 和本地 HTTPS 入口验证过。通过 Cloudflare 部署时，需要配置你自己的主机名和隧道。

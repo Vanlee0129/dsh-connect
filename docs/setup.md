@@ -44,6 +44,7 @@ The phone connects to the Cloudflare HTTPS hostname. Traffic passes through Clou
 
 - A pairing link expires after five minutes. If it expires or the code differs, cancel the request and create a new link.
 - The desktop panel follows the DSH language setting. The phone pairing page follows the phone browser’s preferred language. Other languages fall back to English.
+- The desktop panel uses the current DSH appearance and fonts. The standalone phone page uses DSH's default light and dark palettes and follows the phone's color scheme. [DSH Web UI styles](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/web-styling.md)
 - DSH controls authenticated sessions and tool permissions. Canceling a pairing invalidates the unused link. A phone that has already signed in follows DSH's normal session policy.
 
 The beta pairing flow was verified with DSH and a local HTTPS endpoint. To deploy through Cloudflare, set up your own hostname and tunnel.

@@ -28,10 +28,10 @@
 需要 DSH `0.2.2-rc.5`、Node.js 24.9 或以上，以及 pnpm。
 
 ```sh
-dsh plugin --profile web add github:Vanlee0129/dsh-connect#v0.3.0-beta.2
+dsh plugin --profile web add github:Vanlee0129/dsh-connect#v0.3.0-beta.3
 ```
 
-也可以在 **Custom plugin indexes** 中添加 [DSH Discover 索引](https://raw.githubusercontent.com/Vanlee0129/dsh-connect/main/market/index.json)，或下载 [测试版安装包](https://github.com/Vanlee0129/dsh-connect/releases/tag/v0.3.0-beta.2)。
+也可以在 **Custom plugin indexes** 中添加 [DSH Discover 索引](https://raw.githubusercontent.com/Vanlee0129/dsh-connect/main/market/index.json)，或下载 [测试版安装包](https://github.com/Vanlee0129/dsh-connect/releases/tag/v0.3.0-beta.3)。
 
 ## 连接手机
 

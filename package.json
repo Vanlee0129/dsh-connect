@@ -1,6 +1,6 @@
 {
   "name": "dsh-connect-nas",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.3",
   "description": "Pair a phone with DeepSeek Harness over your own Cloudflare Tunnel",
   "license": "MIT",
   "type": "module",
