@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "title": {
+    "en": "DSH Connect",
+    "zh": "DSH Connect"
+  },
+  "plugins": [
+    {
+      "name": "dsh-connect-nas",
+      "title": "DSH Connect",
+      "description": {
+        "en": "Pair your phone with DeepSeek Harness over your own Cloudflare Tunnel.",
+        "zh": "用自己的 Cloudflare Tunnel 在手机上配对并访问 DeepSeek Harness。"
+      },
+      "author": "Vanlee0129",
+      "homepage": "https://github.com/Vanlee0129/dsh-connect#readme",
+      "repository": {
+        "url": "https://github.com/Vanlee0129/dsh-connect"
+      },
+      "versions": [
+        {
+          "version": "0.3.0-beta.1",
+          "publishTimestamp": 1796401103,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Vanlee0129/dsh-connect",
+            "commit": "4d3e8882ba7a0ef79f751a50451ae6afe862fb44"
+          },
+          "engines": {
+            "dsh": "0.2.2-rc.5"
+          }
+        }
+      ]
+    }
+  ]
+}
