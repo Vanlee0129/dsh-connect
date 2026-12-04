@@ -21,7 +21,7 @@
 
 - **Pick up the same conversations.** Read replies, send messages, and handle tool approvals in DSH Web while DeepSeek Harness keeps running on your host.
 - **Pair once.** Scan a one-time QR code or open a link, compare six digits, and approve on your computer. Your phone opens DSH in its browser and uses the normal DSH session.
-- **Use your own tunnel.** Run on a computer or NAS with your own Cloudflare Tunnel and hostname. DSH listens on loopback, so there is no router port forwarding to set up.
+- **Choose your HTTPS route.** Use Cloudflare Tunnel, an existing HTTPS reverse proxy, or a VPS relay you run with Caddy and OpenSSH. DSH stays bound to loopback.
 
 ## Install
 
@@ -35,7 +35,7 @@ You can also add the [DSH Discover index](https://raw.githubusercontent.com/Vanl
 
 ## Connect your phone
 
-1. Set up a Cloudflare Tunnel to the DSH host and start DSH with your public hostname. [Setup guide](./docs/setup.md)
+1. Choose an HTTPS address your phone can reach and start DSH with its hostname. [Connection options](./docs/setup.md#choose-a-connection) · [Self-host a relay](./docs/self-hosted-relay.md)
 2. Open **DSH Connect** in your local DSH sidebar. Select **Generate QR code** and scan it with your phone, or use **Copy link**.
 3. On your phone, select **Request access**. Check that both screens show the same six digits, then select **Approve device** on the computer. The phone opens DSH Web.
 

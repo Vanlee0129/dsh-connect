@@ -9,8 +9,8 @@
       "name": "dsh-connect-nas",
       "title": "DSH Connect",
       "description": {
-        "en": "Pair your phone with DeepSeek Harness over your own Cloudflare Tunnel.",
-        "zh": "用自己的 Cloudflare Tunnel 在手机上配对并访问 DeepSeek Harness。"
+        "en": "Pair your phone with DeepSeek Harness through Cloudflare Tunnel, your own relay, or an existing HTTPS reverse proxy.",
+        "zh": "通过 Cloudflare Tunnel、自建中继或已有 HTTPS 反代，从手机配对并访问 DeepSeek Harness。"
       },
       "author": "Vanlee0129",
       "homepage": "https://github.com/Vanlee0129/dsh-connect#readme",

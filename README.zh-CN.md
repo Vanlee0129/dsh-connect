@@ -21,7 +21,7 @@
 
 - **继续同一个会话。** DeepSeek Harness 在宿主机上继续运行，你可以在手机的 DSH Web 界面查看回复、发消息和处理工具审批。
 - **配对一次即可使用。** 扫一次性二维码或打开链接，核对六位码，在电脑上批准。手机浏览器会打开 DSH，并沿用 DSH 的会话机制。
-- **使用自己的隧道。** 用自己的 Cloudflare Tunnel 和主机名连接电脑或 NAS。DSH 监听回环地址，无需配置路由器端口转发。
+- **自行选择 HTTPS 入口。** 可以用 Cloudflare Tunnel、已有 HTTPS 反代，或用 Caddy 和 OpenSSH 在 VPS 上自建中继。DSH 保持监听回环地址。
 
 ## 安装
 
@@ -35,7 +35,7 @@ dsh plugin --profile web add github:Vanlee0129/dsh-connect#v0.3.0-beta.4
 
 ## 连接手机
 
-1. 为 DSH 宿主机配置 Cloudflare Tunnel，并用你的公网主机名启动 DSH。 [部署指南](./docs/setup.zh-CN.md)
+1. 配置一个手机能访问的 HTTPS 地址，用该域名启动 DSH。 [连接方案](./docs/setup.zh-CN.md#选择连接方案) · [自建中继](./docs/self-hosted-relay.zh-CN.md)
 2. 在本机 DSH 侧栏打开 **DSH Connect**。点击 **生成二维码** 后用手机扫码，也可以点 **复制链接**。
 3. 在手机上点 **请求连接**。核对两端的六位码后，在电脑上点 **批准设备**。手机会打开 DSH Web。
 
