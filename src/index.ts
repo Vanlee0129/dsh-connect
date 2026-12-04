@@ -1,9 +1,14 @@
 import { readFileSync } from 'node:fs'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { Context } from '@deepseek-ai/cordis'
+import type { ConnectionIndexResponse } from '@deepseek-ai/dsh-client-connection'
+import type {} from '@deepseek-ai/dsh-host-webserver'
 import QRCode from 'qrcode'
 import { isLoopback, readConfig } from './config.js'
 import { runConnector } from './connector.js'
 import { createPairing } from './pairing.js'
 import { sendPhonePage } from './phone.js'
+import type { DesktopStatus, PairingLink } from './protocol.js'
 
 const phonePath = '/dsh-connect/pair'
 const desktopPath = '/api/dsh-connect/pairing'
@@ -11,20 +16,32 @@ const noStore = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' 
 
 export const inject = ['connection', 'webServer']
 
-export function apply(ctx) {
+interface PairingRequest {
+  action?: unknown
+  code?: unknown
+  ticket?: unknown
+  device?: unknown
+}
+
+export function apply(ctx: Context) {
   const cfg = readConfig(process.env)
   const { connection, webServer } = ctx
   const host = webServer.host === '::1' ? '[::1]' : webServer.host
   if (!isLoopback(host)) throw new Error('DSH Connect requires a loopback DSH listener.')
   const localOrigin = () => `${webServer.protocol}//${host}:${webServer.port}`
   const pairing = createPairing()
-  const connector = cfg?.tokenFile ? runConnector(cfg) : null
-  const connectorStatus = async () => connector ? connector.status(localOrigin())
+  const connector = cfg?.tokenFile ? runConnector({ ...cfg, tokenFile: cfg.tokenFile }) : null
+  const connectorStatus = async (): Promise<Pick<DesktopStatus, 'state'>> => connector ? connector.status(localOrigin())
     : { state: cfg ? 'external' : 'unconfigured' }
   if (connector) ctx.effect(() => () => connector.stop(), 'DSH Connect cloudflared')
 
-  for (const [file, type] of [['connect.css', 'text/css; charset=utf-8'], ['logo.svg', 'image/svg+xml']]) {
-    const content = readFileSync(new URL(file, import.meta.url))
+  const assets = [
+    ['connect.css', '../src/connect.css', 'text/css; charset=utf-8'],
+    ['logo.svg', '../src/logo.svg', 'image/svg+xml'],
+    ['phone-client.js', './phone-client.js', 'text/javascript; charset=utf-8'],
+  ] as const
+  for (const [file, source, type] of assets) {
+    const content = readFileSync(new URL(source, import.meta.url))
     ctx.effect(() => webServer.register({
       kind: 'exact', path: `/dsh-connect/${file}`,
       handler(request, response) {
@@ -40,14 +57,14 @@ export function apply(ctx) {
     methods: ['GET', 'POST'],
     requestBody: 'buffered',
     async fetch(request) {
-      const json = (value, status = 200) => Response.json(value, { status, headers: noStore })
+      const json = (value: unknown, status = 200) => Response.json(value, { status, headers: noStore })
       // DSH supplies a synthetic URL to Fetch handlers; Host is the actual request authority.
       if (request.headers.get('host') !== new URL(localOrigin()).host) return json({ error: 'Open DSH on its local address.' }, 403)
       if (request.method === 'GET') return json({
         ...(await connectorStatus()), hostname: cfg?.endpoint.host, pending: pairing.status(),
-      })
+      } satisfies DesktopStatus)
       if (request.headers.get('origin') !== localOrigin()) return json({ error: 'Origin differs from the local DSH address.' }, 403)
-      const body = await request.json().catch(() => null)
+      const body = asPairingRequest(await request.json().catch(() => null))
       if (body?.action === 'cancel') {
         pairing.cancel()
         return json({})
@@ -60,7 +77,7 @@ export function apply(ctx) {
       if (!cfg || !['ready', 'external'].includes(state)) return json({ error: 'Tunnel route is not ready.' }, 409)
       const { ticket, expiresAt } = pairing.issue()
       const url = `${cfg.endpoint.origin}${phonePath}#${ticket}`
-      return json({ url, expiresAt, qr: await QRCode.toDataURL(url, { margin: 2, width: 240 }) })
+      return json({ url, expiresAt, qr: await QRCode.toDataURL(url, { margin: 2, width: 240 }) } satisfies PairingLink)
     },
   }), 'DSH Connect owner pairing')
 
@@ -69,7 +86,7 @@ export function apply(ctx) {
     kind: 'exact', path: phonePath,
     async handler(request, response) {
       if (request.headers.host !== cfg.endpoint.host ||
-          !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress)) {
+          !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress ?? '')) {
         return send(response, 403, { error: 'Use the configured tunnel address.' })
       }
       if (request.method === 'GET') return sendPhonePage(response, noStore, request.headers['accept-language'])
@@ -90,7 +107,7 @@ export function apply(ctx) {
 
       // The launch token stays in the host process. Only DSH's own session cookie crosses the tunnel.
       const login = new URL(connection.authenticatedUrl(`${cfg.endpoint.origin}/`))
-      const authResponse = {
+      const authResponse: ConnectionIndexResponse = {
         writeHead(status, headers = {}) {
           const cookie = headers['set-cookie']
           if (status === 303 && typeof cookie === 'string') {
@@ -111,22 +128,26 @@ export function apply(ctx) {
   }), 'DSH Connect phone pairing')
 }
 
-async function readJson(request) {
+function asPairingRequest(value: unknown): PairingRequest | null {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as PairingRequest : null
+}
+
+async function readJson(request: IncomingMessage): Promise<PairingRequest | null> {
   let size = 0
-  const chunks = []
+  const chunks: Buffer[] = []
   try {
     for await (const chunk of request) {
       size += chunk.length
       if (size > 512) return null
       chunks.push(chunk)
     }
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    return asPairingRequest(JSON.parse(Buffer.concat(chunks).toString('utf8')))
   } catch {
     return null
   }
 }
 
-function send(response, status, value) {
+function send(response: ServerResponse, status: number, value: unknown) {
   response.writeHead(status, { ...noStore, 'content-type': 'application/json; charset=utf-8' })
   response.end(JSON.stringify(value))
 }

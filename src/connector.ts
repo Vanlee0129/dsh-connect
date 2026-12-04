@@ -1,7 +1,9 @@
 // Readiness detection and restart cadence adapted from T3 Connect.
 // Copyright (c) 2026 T3 Tools Inc. MIT. See NOTICE.
-import { spawn } from 'node:child_process'
+import { spawn, type SpawnOptionsWithStdioTuple } from 'node:child_process'
 import { createInterface } from 'node:readline'
+import type { Readable } from 'node:stream'
+import type { ConnectorState } from './protocol.js'
 
 const METRICS_LINE = /\bStarting metrics server on (127\.0\.0\.1:\d+)\/metrics\b/u
 const REGISTERED_LINE = /\bRegistered tunnel connection\b/iu
@@ -9,11 +11,44 @@ const BACKOFF_BASE = 1000
 const BACKOFF_LIMIT = 60_000
 const STABLE_UPTIME = 30_000
 
-export function runConnector(config, { spawnProcess = spawn, request = fetch } = {}) {
-  let active
-  let retry
+interface ConnectorConfig {
+  endpoint: URL
+  binary: string
+  tokenFile: string
+}
+
+interface ConnectorProcess {
+  stdout: Readable
+  stderr: Readable
+  once(event: 'error' | 'close', listener: () => void): unknown
+  kill(signal: NodeJS.Signals): unknown
+}
+
+interface ConnectorOptions {
+  spawnProcess?: (
+    binary: string,
+    args: string[],
+    options: SpawnOptionsWithStdioTuple<'ignore', 'pipe', 'pipe'>,
+  ) => ConnectorProcess
+  request?: (url: string, init: RequestInit) => Promise<Response>
+}
+
+interface ActiveConnector {
+  child: ConnectorProcess
+  startedAt: number
+  registered: boolean
+  metrics: string | null
+}
+
+interface IngressConfig {
+  config?: { ingress?: Array<{ hostname?: string; service?: string }> }
+}
+
+export function runConnector(config: ConnectorConfig, { spawnProcess = spawn, request = fetch }: ConnectorOptions = {}) {
+  let active: ActiveConnector | null = null
+  let retry: ReturnType<typeof setTimeout> | undefined
   let stopping = false
-  let state = 'starting'
+  let state: ConnectorState = 'starting'
   let delay = BACKOFF_BASE
 
   function start() {
@@ -24,7 +59,7 @@ export function runConnector(config, { spawnProcess = spawn, request = fetch } =
       'tunnel', '--no-autoupdate', '--metrics', '127.0.0.1:0',
       'run', '--token-file', config.tokenFile,
     ], { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
-    const current = { child, startedAt: Date.now(), registered: false, metrics: null }
+    const current: ActiveConnector = { child, startedAt: Date.now(), registered: false, metrics: null }
     active = current
     const streams = [child.stdout, child.stderr].map(input => createInterface({ input }))
     for (const stream of streams) {
@@ -50,7 +85,7 @@ export function runConnector(config, { spawnProcess = spawn, request = fetch } =
     })
   }
 
-  async function readMetric(address, path) {
+  async function readMetric<Payload>(address: string, path: string): Promise<Payload | null> {
     const response = await request(`http://${address}${path}`, {
       redirect: 'error', signal: AbortSignal.timeout(2000),
     })
@@ -59,15 +94,16 @@ export function runConnector(config, { spawnProcess = spawn, request = fetch } =
 
   start()
   return {
-    async status(localOrigin) {
+    async status(localOrigin: string): Promise<{ state: ConnectorState }> {
       const current = active
       if (!current?.metrics) return { state }
       try {
         const [ready, route] = await Promise.all([
-          readMetric(current.metrics, '/ready'), readMetric(current.metrics, '/config'),
+          readMetric<{ readyConnections?: number }>(current.metrics, '/ready'),
+          readMetric<IngressConfig>(current.metrics, '/config'),
         ])
         if (current !== active) return { state }
-        if (!(ready?.readyConnections > 0)) return { state: 'starting' }
+        if (!((ready?.readyConnections ?? 0) > 0)) return { state: 'starting' }
         const rule = route?.config?.ingress?.find((entry) => entry.hostname === config.endpoint.hostname)
         if (rule?.service?.replace(/\/$/, '') !== localOrigin) return { state: 'check-ingress' }
         return { state: 'ready' }

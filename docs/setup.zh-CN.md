@@ -53,6 +53,10 @@ flowchart LR
 
 ```sh
 npm ci
+npm run typecheck
+npm run build
 npm test
 npm pack
 ```
+
+在 `src/` 中编辑 TypeScript 源码，提交前运行构建。仓库包含生成的 `dist/`，因此从 GitHub 或 Discover 安装时，DSH 宿主机可以直接加载插件。

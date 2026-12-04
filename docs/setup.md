@@ -53,6 +53,10 @@ The beta pairing flow was verified with DSH and a local HTTPS endpoint. To deplo
 
 ```sh
 npm ci
+npm run typecheck
+npm run build
 npm test
 npm pack
 ```
+
+Edit the TypeScript in `src/` and run the build before committing. The generated `dist/` is tracked so GitHub and Discover can install the plugin without running a build on the DSH host.

@@ -28,10 +28,10 @@
 Requires DSH `0.2.2-rc.5`, Node.js 24.9 or newer, and pnpm.
 
 ```sh
-dsh plugin --profile web add github:Vanlee0129/dsh-connect#v0.3.0-beta.3
+dsh plugin --profile web add github:Vanlee0129/dsh-connect#v0.3.0-beta.4
 ```
 
-You can also add the [DSH Discover index](https://raw.githubusercontent.com/Vanlee0129/dsh-connect/main/market/index.json) under **Custom plugin indexes**, or download the [beta package](https://github.com/Vanlee0129/dsh-connect/releases/tag/v0.3.0-beta.3).
+You can also add the [DSH Discover index](https://raw.githubusercontent.com/Vanlee0129/dsh-connect/main/market/index.json) under **Custom plugin indexes**, or download the [beta package](https://github.com/Vanlee0129/dsh-connect/releases/tag/v0.3.0-beta.4).
 
 ## Connect your phone
 

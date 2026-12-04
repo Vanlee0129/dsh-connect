@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import type { OutgoingHttpHeaders, ServerResponse } from 'node:http'
 
 const copy = {
   en: {
@@ -29,7 +30,9 @@ const copy = {
   },
 }
 
-export function sendPhonePage(response, noStore, acceptLanguage = '') {
+export type PhoneCopy = typeof copy.en
+
+export function sendPhonePage(response: ServerResponse, noStore: OutgoingHttpHeaders, acceptLanguage = '') {
   const language = /^zh(?:-|$)/i.test(acceptLanguage.split(/[,;]/, 1)[0].trim()) ? 'zh-CN' : 'en'
   const t = copy[language]
   const nonce = randomBytes(16).toString('base64')
@@ -55,80 +58,8 @@ export function sendPhonePage(response, noStore, acceptLanguage = '') {
   <p id="status" class="dsc-status" role="status" hidden></p>
   <button id="connect" class="dsc-button dsc-primary" type="button" disabled>${t.request}</button>
 </section>
-</main><script nonce="${nonce}">
-  const copy = ${JSON.stringify(t)};
-  const title = document.getElementById('title');
-  const description = document.getElementById('description');
-  const status = document.getElementById('status');
-  const code = document.getElementById('code');
-  const button = document.getElementById('connect');
-  const ticket = location.hash.slice(1);
-  document.getElementById('host').textContent = location.host;
-
-  function announce(message) {
-    status.hidden = false;
-    status.textContent = message;
-  }
-
-  function unavailable() {
-    title.textContent = copy.expired;
-    description.textContent = copy.expiredHint;
-    button.hidden = true;
-    code.hidden = true;
-    status.hidden = true;
-  }
-
-  const request = body => fetch(location.pathname, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(7000),
-  });
-
-  async function poll(device, expiresAt) {
-    while (Date.now() < expiresAt) {
-      await new Promise(resolve => setTimeout(resolve, 1250));
-      try {
-        const result = await request({ action: 'redeem', device });
-        if (result.status === 204) {
-          announce(copy.opening);
-          location.replace('/');
-          return;
-        }
-        if (result.status !== 202 && result.status < 500) break;
-      } catch { /* Retry an interrupted request while the link is valid. */ }
-    }
-    unavailable();
-  }
-
-  if (/^[A-Za-z0-9_-]{43}$/.test(ticket)) button.disabled = false;
-  else unavailable();
-
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    announce(copy.sending);
-    let pairing;
-    try {
-      const result = await request({ action: 'claim', ticket });
-      if (result.status === 410) {
-        unavailable();
-        return;
-      }
-      if (!result.ok) throw new Error('Pairing request failed');
-      pairing = await result.json();
-    } catch {
-      announce(copy.retry);
-      button.disabled = false;
-      return;
-    }
-    history.replaceState(null, '', location.pathname);
-    title.textContent = copy.compare;
-    description.textContent = copy.hint;
-    code.textContent = pairing.code;
-    code.hidden = false;
-    button.hidden = true;
-    announce(copy.waiting);
-    await poll(pairing.device, pairing.expiresAt);
-  });
-</script></body></html>`)
+</main>
+<script id="phone-copy" type="application/json" nonce="${nonce}">${JSON.stringify(t).replace(/</g, '\\u003c')}</script>
+<script src="/dsh-connect/phone-client.js" nonce="${nonce}" defer></script>
+</body></html>`)
 }

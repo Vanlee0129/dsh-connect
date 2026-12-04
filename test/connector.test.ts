@@ -2,23 +2,27 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import test from 'node:test'
-import { runConnector } from '../src/connector.js'
+import { runConnector } from '../src/connector.ts'
 
 const config = { endpoint: new URL('https://dsh.example.com'), binary: 'cloudflared', tokenFile: '/run/secrets/connect' }
 const loopback = 'http://127.0.0.1:3080'
 
 test('managed connector checks readiness and the configured hostname and origin', async () => {
-  const child = new EventEmitter()
-  child.stdout = new PassThrough()
-  child.stderr = new PassThrough()
-  child.kill = (signal) => { assert.equal(signal, 'SIGTERM'); child.emit('close') }
+  const child = Object.assign(new EventEmitter(), {
+    stdout: new PassThrough(),
+    stderr: new PassThrough(),
+    kill(signal: NodeJS.Signals) {
+      assert.equal(signal, 'SIGTERM')
+      child.emit('close')
+    },
+  })
   let service = loopback
   let metricsReachable = true
   const connector = runConnector(config, {
     spawnProcess(binary, args, options) {
       assert.equal(binary, 'cloudflared')
       assert.deepEqual(args.slice(-3), ['run', '--token-file', config.tokenFile])
-      assert.equal(options.env.TUNNEL_TOKEN, undefined)
+      assert.equal(options.env?.TUNNEL_TOKEN, undefined)
       return child
     },
     async request(url, options) {

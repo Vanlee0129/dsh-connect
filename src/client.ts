@@ -1,8 +1,24 @@
-window.__ModuleLoader__.load({
+type DesktopStatus = import('./protocol.js').DesktopStatus
+type DesktopAction = import('./protocol.js').DesktopAction
+type PairingLink = import('./protocol.js').PairingLink
+type DshWindow = import('@deepseek-ai/dsh-client-modules/client').DshWindow
+
+interface SidebarContext {
+  slots: {
+    inject(name: 'sidebar.footer.action', register: () => void): void
+    register(
+      entry: { name: 'sidebar.footer.action'; id: string; order: number },
+      component: import('react').ComponentType,
+    ): void
+  }
+}
+
+// DSH installs this loader before it fetches any plugin client script.
+(window as DshWindow).__ModuleLoader__!.load({
   id: 'dsh-connect-nas',
   factory(require) {
-    const { Fragment, createElement: h, useEffect, useRef, useState } = require('react')
-    const { createPortal } = require('react-dom')
+    const { Fragment, createElement: h, useEffect, useRef, useState } = require('react') as typeof import('react')
+    const { createPortal } = require('react-dom') as typeof import('react-dom')
     const api = '/api/dsh-connect/pairing'
     const strings = {
       en: {
@@ -18,7 +34,7 @@ window.__ModuleLoader__.load({
         createHint: 'Create a one-time QR code. You’ll approve the phone here after it scans.',
         generate: 'Generate QR code', scan: 'Scan with your phone',
         scanHint: 'Point your phone’s camera at the QR code, or open the pairing link on your phone.',
-        countdown: (time) => `Link expires in ${time}`,
+        countdown: (time: string) => `Link expires in ${time}`,
         copy: 'Copy link', copied: 'Link copied', copyManual: 'Copy the selected link',
         qrAlt: 'One-time phone pairing QR code', link: 'Pairing link',
         approve: 'Approve device', compare: 'Match the codes',
@@ -43,7 +59,7 @@ window.__ModuleLoader__.load({
         createHint: '生成一次性二维码。手机扫码后，在这里批准设备。',
         generate: '生成二维码', scan: '用手机扫码',
         scanHint: '用手机相机扫描二维码，或在手机上打开配对链接。',
-        countdown: (time) => `链接将在 ${time} 后过期`,
+        countdown: (time: string) => `链接将在 ${time} 后过期`,
         copy: '复制链接', copied: '链接已复制', copyManual: '请复制选中的链接',
         qrAlt: '一次性手机配对二维码', link: '配对链接',
         approve: '批准设备', compare: '核对确认码',
@@ -58,14 +74,14 @@ window.__ModuleLoader__.load({
     }
 
     function Connect() {
-      const dialog = useRef(null)
+      const dialog = useRef<HTMLDialogElement>(null)
       const mutating = useRef(false)
       const [opened, setOpened] = useState(false)
-      const [status, setStatus] = useState(null)
-      const [link, setLink] = useState(null)
+      const [status, setStatus] = useState<DesktopStatus | null>(null)
+      const [link, setLink] = useState<PairingLink | null>(null)
       const [busy, setBusy] = useState(false)
-      const [result, setResult] = useState('')
-      const [copy, setCopy] = useState('')
+      const [result, setResult] = useState<'' | 'approved' | 'cancelled' | 'failed'>('')
+      const [copy, setCopy] = useState<'' | 'copied' | 'copyManual'>('')
       const [refresh, setRefresh] = useState(0)
       const [locale, setLocale] = useState(document.documentElement.lang)
       const t = /^zh(?:-|$)/i.test(locale) ? strings.zh : strings.en
@@ -87,7 +103,7 @@ window.__ModuleLoader__.load({
           inFlight = true
           try {
             const response = await fetch(api, { cache: 'no-store', signal: AbortSignal.timeout(4000) })
-            const next = response.ok ? await response.json() : { state: 'unavailable' }
+            const next: DesktopStatus = response.ok ? await response.json() : { state: 'unavailable' }
             if (live && !mutating.current) setStatus(next)
           } catch {
             if (live && !mutating.current) setStatus({ state: 'unavailable' })
@@ -100,7 +116,7 @@ window.__ModuleLoader__.load({
         return () => { live = false; clearInterval(interval) }
       }, [opened, refresh])
 
-      async function act(action, code) {
+      async function act(action: DesktopAction, code?: string) {
         if (mutating.current) return
         mutating.current = true
         setBusy(true)
@@ -113,12 +129,14 @@ window.__ModuleLoader__.load({
           })
           if (!response.ok) throw new Error()
           if (action === 'issue') {
-            const nextLink = await response.json()
+            const nextLink: PairingLink = await response.json()
             setLink(nextLink)
-            setStatus(previous => ({ ...previous, pending: { expiresAt: nextLink.expiresAt } }))
+            setStatus(previous => previous && {
+              ...previous, pending: { expiresAt: nextLink.expiresAt, code: null, approved: false },
+            })
           } else {
             setLink(null)
-            setStatus(previous => ({ ...previous, pending: null }))
+            setStatus(previous => previous && { ...previous, pending: null })
             setResult(action === 'approve' ? 'approved' : 'cancelled')
           }
         } catch {
@@ -131,6 +149,7 @@ window.__ModuleLoader__.load({
       }
 
       async function copyLink() {
+        if (!link) return
         try {
           await navigator.clipboard.writeText(link.url)
           setCopy('copied')
@@ -143,34 +162,35 @@ window.__ModuleLoader__.load({
         setResult('')
         setCopy('')
         setOpened(true)
-        dialog.current.showModal()
+        dialog.current?.showModal()
       }
 
       const pending = status?.pending
+      const pendingCode = pending?.code
       const state = status?.state ?? 'loading'
       const available = state === 'ready' || state === 'external'
       const showLink = link && pending?.expiresAt === link.expiresAt && Date.now() < link.expiresAt
       const expired = link && !pending && Date.now() >= link.expiresAt
-      const copyNote = showLink && !pending?.code && t[copy]
+      const copyNote = showLink && !pendingCode && copy && t[copy]
       const note = copyNote || (expired && t.expired) || (result === 'cancelled' && t.cancelled)
-      const button = (label, onClick, primary = false, disabled = busy) => h('button', {
+      const button = (label: string, onClick: () => void, primary = false, disabled = busy) => h('button', {
         className: primary ? 'dsc-button dsc-primary' : 'dsc-button', disabled, onClick, type: 'button',
       }, label)
       const cancel = () => act('cancel')
-      let stage
+      let stage: import('react').ReactNode[]
       if (result === 'approved' || pending?.approved) {
         stage = [
           h('h2', { key: 'heading' }, t.approved),
           h('p', { key: 'hint', className: 'dsc-copy', role: 'status' }, t.approvedHint),
-          h('div', { key: 'action' }, button(t.done, () => dialog.current.close(), true)),
+          h('div', { key: 'action' }, button(t.done, () => dialog.current?.close(), true)),
         ]
-      } else if (pending?.code) {
+      } else if (pendingCode) {
         stage = [
           h('h2', { key: 'heading' }, t.compare),
           h('p', { key: 'hint', className: 'dsc-copy' }, t.compareHint),
-          h('output', { key: 'code', className: 'dsc-code' }, pending.code),
+          h('output', { key: 'code', className: 'dsc-code' }, pendingCode),
           h('div', { key: 'actions', className: 'dsc-action-row' },
-            button(t.approve, () => act('approve', pending.code), true), button(t.cancel, cancel)),
+            button(t.approve, () => act('approve', pendingCode), true), button(t.cancel, cancel)),
         ]
       } else if (showLink) {
         const seconds = Math.max(0, Math.ceil((link.expiresAt - Date.now()) / 1000))
@@ -183,7 +203,8 @@ window.__ModuleLoader__.load({
           h('div', { key: 'actions', className: 'dsc-action-row' },
             button(copy === 'copied' ? t.copied : t.copy, copyLink, true), button(t.cancel, cancel)),
           copy === 'copyManual' && h('input', { key: 'link', className: 'dsc-link', readOnly: true,
-            autoFocus: true, 'aria-label': t.link, value: link.url, onFocus: event => event.currentTarget.select() }),
+            autoFocus: true, 'aria-label': t.link, value: link.url,
+            onFocus: (event: import('react').FocusEvent<HTMLInputElement>) => event.currentTarget.select() }),
         ]
       } else if (pending) {
         stage = [
@@ -226,7 +247,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function apply(ctx) {
+    function apply(ctx: SidebarContext) {
       ctx.slots.inject('sidebar.footer.action', () => {
         ctx.slots.register({ name: 'sidebar.footer.action', id: 'dsh-connect', order: 10 }, Connect)
       })

@@ -1,8 +1,8 @@
 import { isAbsolute } from 'node:path'
 
-export const isLoopback = (host) => ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(host)
+export const isLoopback = (host: string) => ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(host)
 
-export function readConfig(env) {
+export function readConfig(env: NodeJS.ProcessEnv) {
   const { DSH_CONNECT_URL: url, DSH_CONNECT_TUNNEL_TOKEN_FILE: tokenFile,
     DSH_CONNECT_CLOUDFLARED: binary = 'cloudflared' } = env
   if (!url && !tokenFile) return null

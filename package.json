@@ -1,6 +1,6 @@
 {
   "name": "dsh-connect-nas",
-  "version": "0.3.0-beta.3",
+  "version": "0.3.0-beta.4",
   "description": "Pair a phone with DeepSeek Harness over your own Cloudflare Tunnel",
   "license": "MIT",
   "type": "module",
@@ -8,13 +8,28 @@
   "homepage": "https://github.com/Vanlee0129/dsh-connect#readme",
   "keywords": ["dsh-plugin", "deepseek-harness", "cloudflare-tunnel", "mobile"],
   "exports": {
-    ".": "./src/index.js",
-    "./client": "./src/client.js",
+    ".": "./dist/index.js",
+    "./client": "./dist/client.js",
     "./package.json": "./package.json"
   },
-  "files": ["src", "docs", "cordis.patch.yml", "NOTICE"],
+  "files": ["dist", "src", "docs", "cordis.patch.yml", "NOTICE"],
   "engines": { "node": ">=24.9.0", "dsh": "0.2.2-rc.5" },
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" }, "client": { "platform": "web" } },
   "dependencies": { "qrcode": "1.5.4" },
-  "scripts": { "test": "node --test" }
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/dsh-client-connection": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-modules": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-host-webserver": "0.2.2-rc.5",
+    "@types/node": "24.19.4",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
+  }
 }
