@@ -20,6 +20,8 @@ interface SidebarContext {
     const { Fragment, createElement: h, useEffect, useRef, useState } = require('react') as typeof import('react')
     const { createPortal } = require('react-dom') as typeof import('react-dom')
     const api = '/api/dsh-connect/pairing'
+    const actionHeaders: Record<string, string> = { 'content-type': 'application/json' }
+    if (location.protocol === 'dsh-app:' && location.hostname === 'app') actionHeaders['x-dsh-connect-desktop'] = '1'
     const strings = {
       en: {
         access: 'Remote access', intro: 'Open the DSH running here from your phone.',
@@ -124,7 +126,7 @@ interface SidebarContext {
         setCopy('')
         try {
           const response = await fetch(api, {
-            method: 'POST', headers: { 'content-type': 'application/json' },
+            method: 'POST', headers: actionHeaders,
             body: JSON.stringify({ action, code }), signal: AbortSignal.timeout(8000),
           })
           if (!response.ok) throw new Error()

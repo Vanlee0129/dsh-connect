@@ -1,3 +1,23 @@
+# Keep the Web launcher defaults. The native Desktop launcher normally uses port 0.
+- id: webserver
+  config:
+    host: !!js ctx.webStartup.host ?? '127.0.0.1'
+    port: !!js >-
+      ctx.get('profileContext')?.name === 'desktop' && process.env.DSH_CONNECT_URL
+        ? Number(process.env.DSH_CONNECT_DESKTOP_PORT || 3080)
+        : (ctx.webStartup.port ?? 3080)
+    tls: !!js ctx.webStartup.tls
+    compression: gzip
+    compressionLevel: 1
+    compressionThresholdBytes: 1024
+
+- id: connection
+  config:
+    trustedHosts: !!js >-
+      ctx.get('profileContext')?.name === 'desktop' && process.env.DSH_CONNECT_URL
+        ? [...ctx.webStartup.trustedHosts, new URL(process.env.DSH_CONNECT_URL).host]
+        : ctx.webStartup.trustedHosts
+
 - insert:
     - id: dsh-connect-nas
       name: dsh-connect-nas

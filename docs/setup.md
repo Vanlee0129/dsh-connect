@@ -4,7 +4,7 @@
 
 ## Install or upgrade
 
-Install DSH Connect in the DSH web profile. [Install](../README.md#install)
+Install DSH Connect in the `web` profile for DSH Web, or in the `desktop` profile for the official native app. [Web install](../README.md#install) · [Native Desktop setup](#use-the-native-desktop-app)
 
 For an older installation, run `dsh plugin --profile web remove dsh-connect-nas` before installing the new version. Restart DSH after the upgrade.
 
@@ -18,13 +18,40 @@ DSH Connect needs an HTTPS origin the phone can reach. It can be public or priva
 | [Self-hosted VPS relay](./self-hosted-relay.md) | A public VPS, a DNS name, Caddy, and an outbound OpenSSH tunnel from the DSH host | Your VPS and SSH client or service. The DSH host can stay behind NAT |
 | [Existing HTTPS reverse proxy](#existing-https-reverse-proxy) | An HTTPS address the phone can already reach, on the internet or a private network | Your existing proxy or private network |
 
-Use a bare origin such as `https://dsh.example.com` for `DSH_CONNECT_URL`. The proxy must preserve the original HTTP `Host` header and forward requests and WebSocket upgrades to DSH at `127.0.0.1:3080`. Keep the final hop on loopback and set `--trusted-host` to the browser-visible hostname. A deployment under a URL subpath is outside the current pairing interface. [DSH reverse proxy guide](https://deepseek-harness.github.io/deepseek-harness/en/guide/public-deployments)
+Use a bare origin such as `https://dsh.example.com` for `DSH_CONNECT_URL`. The proxy must preserve the original HTTP `Host` header and forward requests and WebSocket upgrades to DSH at `127.0.0.1:3080`. Keep the final hop on loopback. For DSH Web, set `--trusted-host` to the browser-visible hostname. For the native app, follow the Desktop instructions below. A deployment under a URL subpath is outside the current pairing interface. [DSH reverse proxy guide](https://deepseek-harness.github.io/deepseek-harness/en/guide/public-deployments)
+
+## Use the native Desktop app
+
+1. Open the official DSH Desktop app `0.2.2-rc.5` once to initialize its profile, then fully quit it. Use the `dsh` command bundled with Desktop, which the app exposes through **Manage dsh Command**. [DSH Desktop profile documentation](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.5/apps/desktop)
+
+   ```sh
+   dsh plugin --profile desktop add -w github:Vanlee0129/dsh-connect#v0.3.0-beta.5
+   ```
+
+2. Start Desktop with the HTTPS address in its **launch environment**. Set these variables in the launching terminal. DSH Desktop rejects network bootstrap settings in `.env`.
+
+   On macOS, adjust the application path if you installed it outside `/Applications`.
+
+   ```sh
+   DSH_CONNECT_URL=https://dsh.example.com "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness"
+   ```
+
+   On Windows, use the executable path from your installation.
+
+   ```powershell
+   $env:DSH_CONNECT_URL = 'https://dsh.example.com'
+   & 'C:\path\to\DeepSeek Harness.exe'
+   ```
+
+3. Point your chosen HTTPS proxy or relay to `127.0.0.1:3080` and approve the phone from **DSH Connect** in the native sidebar. When the URL is set, the plugin gives Desktop's existing local Host a stable port and adds the HTTPS hostname to its trust list. A separate `dsh web` process is unnecessary. If port 3080 is in use, set `DSH_CONNECT_DESKTOP_PORT` in the same launch environment and update the relay target.
+
+For Cloudflare managed by the plugin, also set the absolute path in `DSH_CONNECT_TUNNEL_TOKEN_FILE` before launching Desktop. An existing proxy, self-hosted relay or system-managed `cloudflared` needs only the URL.
 
 ## Cloudflare Tunnel
 
 1. Create a remotely managed Cloudflare Tunnel. Route a public hostname such as `dsh.example.com` to `http://127.0.0.1:3080`. Preserve the original HTTP Host header and enable HTTPS and WebSocket support. [Cloudflare Tunnel setup](https://developers.cloudflare.com/tunnel/get-started/)
 2. Install `cloudflared` 2025.4.0 or later on the DSH host. Save the tunnel token in a local file with permissions set to `0600`. When using containers, give the connector and DSH the same network namespace so the connector can reach the loopback origin. [Cloudflare token file option](https://developers.cloudflare.com/tunnel/reference/run-parameters/#token-file)
-3. Start DSH on the host.
+3. Start DSH Web on the host, or use the [native Desktop launch instructions](#use-the-native-desktop-app).
 
 ```sh
 export DSH_CONNECT_URL=https://dsh.example.com

@@ -26,6 +26,8 @@ interface PairingRequest {
 export function apply(ctx: Context) {
   const cfg = readConfig(process.env)
   const { connection, webServer } = ctx
+  const profile = ctx.get('profileContext') as { name: string } | undefined
+  const desktop = profile?.name === 'desktop'
   const host = webServer.host === '::1' ? '[::1]' : webServer.host
   if (!isLoopback(host)) throw new Error('DSH Connect requires a loopback DSH listener.')
   const localOrigin = () => `${webServer.protocol}//${host}:${webServer.port}`
@@ -63,7 +65,12 @@ export function apply(ctx: Context) {
       if (request.method === 'GET') return json({
         ...(await connectorStatus()), hostname: cfg?.endpoint.host, pending: pairing.status(),
       } satisfies DesktopStatus)
-      if (request.headers.get('origin') !== localOrigin()) return json({ error: 'Origin differs from the local DSH address.' }, 403)
+      const origin = request.headers.get('origin')
+      // Desktop's owned renderer is same-origin with dsh-app://app. Its authenticated
+      // bridge removes Origin and Fetch Metadata before forwarding to the local Host.
+      const fromDesktop = desktop && origin === null && !request.headers.has('sec-fetch-site') &&
+        request.headers.get('x-dsh-connect-desktop') === '1'
+      if (origin !== localOrigin() && !fromDesktop) return json({ error: 'Origin differs from the local DSH address.' }, 403)
       const body = asPairingRequest(await request.json().catch(() => null))
       if (body?.action === 'cancel') {
         pairing.cancel()

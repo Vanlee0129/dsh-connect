@@ -25,18 +25,22 @@
 
 ## Install
 
-Requires DSH `0.2.2-rc.5`, Node.js 24.9 or newer, and pnpm.
+DSH Web requires DSH `0.2.2-rc.5`, Node.js 24.9 or newer, and pnpm.
 
 ```sh
-dsh plugin --profile web add github:Vanlee0129/dsh-connect#v0.3.0-beta.4
+dsh plugin --profile web add github:Vanlee0129/dsh-connect#v0.3.0-beta.5
 ```
 
-You can also add the [DSH Discover index](https://raw.githubusercontent.com/Vanlee0129/dsh-connect/main/market/index.json) under **Custom plugin indexes**, or download the [beta package](https://github.com/Vanlee0129/dsh-connect/releases/tag/v0.3.0-beta.4).
+For the official DSH Desktop app, use the bundled `dsh` command and the `desktop` profile. [Native Desktop setup](./docs/setup.md#use-the-native-desktop-app)
+
+Paired phones have been tested with DSH Web on macOS and Debian 12 (x86_64 and ARM64), and with the official native Desktop app on Apple Silicon macOS. Windows has launch instructions and is pending end-to-end verification.
+
+You can also add the [DSH Discover index](https://raw.githubusercontent.com/Vanlee0129/dsh-connect/main/market/index.json) under **Custom plugin indexes**, or download the [beta package](https://github.com/Vanlee0129/dsh-connect/releases/tag/v0.3.0-beta.5).
 
 ## Connect your phone
 
-1. Choose an HTTPS address your phone can reach and start DSH with its hostname. [Connection options](./docs/setup.md#choose-a-connection) · [Self-host a relay](./docs/self-hosted-relay.md)
-2. Open **DSH Connect** in your local DSH sidebar. Select **Generate QR code** and scan it with your phone, or use **Copy link**.
+1. Choose an HTTPS address your phone can reach and start DSH Web or Desktop with that address. [Connection options](./docs/setup.md#choose-a-connection) · [Self-host a relay](./docs/self-hosted-relay.md)
+2. Open **DSH Connect** in the local Web or native Desktop sidebar. Select **Generate QR code** and scan it with your phone, or use **Copy link**.
 3. On your phone, select **Request access**. Check that both screens show the same six digits, then select **Approve device** on the computer. The phone opens DSH Web.
 
 The illustrations show a test pairing. Your QR code and link are valid for five minutes and can be claimed by one device.

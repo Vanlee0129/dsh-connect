@@ -4,7 +4,7 @@
 
 ## 安装或升级
 
-把 DSH Connect 安装到 DSH 的 Web profile。 [安装方法](../README.zh-CN.md#安装)
+DSH Web 用户安装到 `web` profile，官方原生桌面端用户安装到 `desktop` profile。 [Web 安装方法](../README.zh-CN.md#安装) · [原生桌面端配置](#使用原生桌面应用)
 
 升级旧版时，先执行 `dsh plugin --profile web remove dsh-connect-nas`，安装新版后重启 DSH。
 
@@ -18,13 +18,40 @@ DSH Connect 需要一个手机能访问的 HTTPS 地址，可以是公网地址�
 | [自建 VPS 中继](./self-hosted-relay.zh-CN.md) | 公网 VPS、域名、Caddy，以及从 DSH 宿主机发起的 OpenSSH 隧道 | 你自己的 VPS 和 SSH 客户端或服务。DSH 宿主机可以位于 NAT 后面 |
 | [已有 HTTPS 反代](#已有-https-反代) | 手机能访问的 HTTPS 地址，公网和私网均可 | 你已有的代理或私有网络 |
 
-`DSH_CONNECT_URL` 填类似 `https://dsh.example.com` 的根地址。代理需要保留原始 HTTP `Host` 请求头，把请求和 WebSocket 升级转发给 `127.0.0.1:3080` 上的 DSH。连接到 DSH 的最后一跳走回环地址，`--trusted-host` 填手机浏览器访问的主机名。当前配对入口使用站点根路径。 [DSH 反向代理配置](https://deepseek-harness.github.io/deepseek-harness/en/guide/public-deployments)
+`DSH_CONNECT_URL` 填类似 `https://dsh.example.com` 的根地址。代理需要保留原始 HTTP `Host` 请求头，把请求和 WebSocket 升级转发给 `127.0.0.1:3080` 上的 DSH。连接到 DSH 的最后一跳走回环地址。使用 DSH Web 时，`--trusted-host` 填手机浏览器访问的主机名。原生应用按下方的 Desktop 说明启动。当前配对入口使用站点根路径。 [DSH 反向代理配置](https://deepseek-harness.github.io/deepseek-harness/en/guide/public-deployments)
+
+## 使用原生桌面应用
+
+1. 先打开官方 DSH Desktop `0.2.2-rc.5` 一次，让它初始化 profile，再完全退出应用。使用 Desktop 附带的 `dsh` 命令，可在应用菜单中通过 **Manage dsh Command** 将它加入命令行。 [DSH Desktop 的 profile 说明](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.5/apps/desktop)
+
+   ```sh
+   dsh plugin --profile desktop add -w github:Vanlee0129/dsh-connect#v0.3.0-beta.5
+   ```
+
+2. 在**启动应用的进程环境**中设置 HTTPS 地址。用启动应用的终端设置变量。DSH Desktop 会拒绝写在 `.env` 中的网络启动配置。
+
+   macOS 上如果应用装在其他目录，替换下面的路径。
+
+   ```sh
+   DSH_CONNECT_URL=https://dsh.example.com "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness"
+   ```
+
+   Windows 上把下面的路径换成实际安装位置。
+
+   ```powershell
+   $env:DSH_CONNECT_URL = 'https://dsh.example.com'
+   & 'C:\path\to\DeepSeek Harness.exe'
+   ```
+
+3. 让 HTTPS 代理或中继转发到 `127.0.0.1:3080`，然后从原生侧栏的 **DSH Connect** 批准设备。设置 URL 后，插件会固定 Desktop 自带 Host 的本机端口，并加入 HTTPS 可信主机名。手机接入的是现有 Desktop Host。如果 3080 已被占用，可在同一个启动环境里设置 `DSH_CONNECT_DESKTOP_PORT`，并同步修改中继目标端口。
+
+如需让插件管理 Cloudflare Tunnel，在启动 Desktop 前也要把令牌文件的绝对路径填入 `DSH_CONNECT_TUNNEL_TOKEN_FILE`。使用已有代理、自建中继或系统管理的 `cloudflared` 时，填 HTTPS 地址即可。
 
 ## Cloudflare Tunnel
 
 1. 在 Cloudflare 创建远程管理的 Tunnel。为 `dsh.example.com` 之类的公网主机名配置源站 `http://127.0.0.1:3080`，保留原始 HTTP Host 请求头，并启用 HTTPS 和 WebSocket。 [Cloudflare Tunnel 设置](https://developers.cloudflare.com/tunnel/get-started/)
 2. 在 DSH 宿主机上安装 `cloudflared` 2025.4.0 或以上。把隧道令牌保存到本机文件，权限设为 `0600`。如果用容器运行，让连接器和 DSH 共享网络命名空间，使连接器能访问回环源站。 [Cloudflare 令牌文件选项](https://developers.cloudflare.com/tunnel/reference/run-parameters/#token-file)
-3. 在宿主机上启动 DSH。
+3. 在宿主机上启动 DSH Web，或参照[原生桌面端启动说明](#使用原生桌面应用)。
 
 ```sh
 export DSH_CONNECT_URL=https://dsh.example.com

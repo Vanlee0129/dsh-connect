@@ -56,7 +56,7 @@ sudo systemctl reload caddy
 
 ## 2. 启动 DSH 和出站隧道
 
-在电脑或 NAS 上启动 DSH，让它监听回环地址。主机名与 Caddy 中配置的域名保持一致。
+在电脑或 NAS 上启动 DSH，让它监听回环地址。主机名与 Caddy 中配置的域名保持一致。如果使用原生桌面应用，按[桌面启动说明](./setup.zh-CN.md#使用原生桌面应用)启动，再配置下文的 SSH 隧道。
 
 ```sh
 unset DSH_CONNECT_TUNNEL_TOKEN_FILE DSH_CONNECT_CLOUDFLARED
@@ -115,7 +115,7 @@ sudo systemctl enable --now dsh-connect-relay.service
 curl --fail --silent --show-error --output /dev/null https://dsh.example.com/dsh-connect/pair
 ```
 
-命令成功表示公网配对页已经能连到 DSH。进入[本机控制面板](./setup.zh-CN.md#打开本机控制面板)生成二维码并批准设备。手机获批后会自动打开 VPS 上的 HTTPS 地址。
+命令成功表示公网配对页已经能连到 DSH。在原生 Desktop 侧栏或[本机 Web 控制面板](./setup.zh-CN.md#打开本机控制面板)生成二维码并批准设备。手机获批后会自动打开 VPS 上的 HTTPS 地址。
 
 - **502** 通常表示隧道或 DSH 已断开。检查 SSH 进程、VPS 的 `127.0.0.1:13080`，以及 DSH 宿主机的 `127.0.0.1:3080`。
 - **配对页返回 403** 时，核对浏览器使用的主机名、`--trusted-host` 和 `DSH_CONNECT_URL` 是否一致，并检查代理有没有改写原始 `Host`。

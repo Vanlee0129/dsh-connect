@@ -56,7 +56,7 @@ sudo systemctl reload caddy
 
 ## 2. Start DSH and the outbound tunnel
 
-On your computer or NAS, run DSH on loopback. Set the hostname to the one you configured in Caddy.
+On your computer or NAS, run DSH on loopback. Set the hostname to the one you configured in Caddy. If you use the native app, follow the [Desktop launch instructions](./setup.md#use-the-native-desktop-app) for this step and start the same SSH tunnel below.
 
 ```sh
 unset DSH_CONNECT_TUNNEL_TOKEN_FILE DSH_CONNECT_CLOUDFLARED
@@ -115,7 +115,7 @@ sudo systemctl enable --now dsh-connect-relay.service
 curl --fail --silent --show-error --output /dev/null https://dsh.example.com/dsh-connect/pair
 ```
 
-A successful request confirms the public pairing page reaches DSH. Generate and approve the pairing from the [local control panel](./setup.md#open-the-local-control-panel). After approval, the phone opens the HTTPS address on the VPS.
+A successful request confirms the public pairing page reaches DSH. Generate and approve the pairing from the native Desktop sidebar or the [local Web control panel](./setup.md#open-the-local-control-panel). After approval, the phone opens the HTTPS address on the VPS.
 
 - **502** usually means the SSH tunnel or DSH is down. Check the SSH process, the VPS listener on `127.0.0.1:13080`, and DSH at `127.0.0.1:3080` on its host.
 - **403 on the pairing page** can mean the browser hostname, DSH's `--trusted-host`, and `DSH_CONNECT_URL` differ, or a proxy rewrote `Host`.
