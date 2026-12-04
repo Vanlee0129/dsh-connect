@@ -1,30 +1,50 @@
 # DSH Connect
 
-用手机远程打开自己电脑或 NAS 上的 DeepSeek Harness。手机浏览器扫码，电脑核对六位确认码，确认后手机进入 DSH 原生 Web 界面。适合远程查看会话、发消息和处理审批。
+**[English](./README.md)** · [简体中文](./README.zh-CN.md)
 
-DSH Connect 将 T3 Connect 的出站隧道、连接状态检查和退避重启移植到 DSH 插件。浏览器流量走你自己的 Cloudflare Tunnel，DSH 保持监听回环地址。 [代码来源](./NOTICE) · [T3 Connect 架构](https://github.com/pingdotgg/t3code/blob/0ccc538df5376d612b7294485a6ee224c2870855/docs/internals/06_t3-connect.md)
+Open the DeepSeek Harness running on your computer or NAS from your phone. Scan a QR code, confirm the same six-digit code on both screens, and approve the phone from your computer. Your phone opens the standard DSH Web interface, where you can view conversations, send messages, and handle approvals.
 
-## 安装
+| On your computer · Approve the device | On your phone · Check the code |
+| :---: | :---: |
+| <img src="./docs/images/desktop-approval.png" width="400" alt="DSH Connect desktop dialog showing the six-digit code and Approve device button"> | <img src="./docs/images/phone-pairing.png" width="300" alt="DSH Connect phone page showing the same six-digit code while waiting for approval"> |
 
-环境为 Node.js 24.9 或以上、DSH `0.2.2-rc.5` 和 pnpm。插件市场中的 **Custom plugin indexes** 可以添加这个索引。
+_Screenshots from a test pairing. The current plugin interface uses Simplified Chinese._
+
+## How the connection works
+
+The phone connects over HTTPS through your own Cloudflare Tunnel. DSH can stay bound to the loopback interface on the host.
+
+```mermaid
+flowchart LR
+    phone["Phone browser"] -->|HTTPS| edge["Cloudflare"]
+    connector["cloudflared on host"] -->|Outbound tunnel| edge
+    connector --> dsh["DSH Web · 127.0.0.1:3080"]
+    desktop["Desktop browser"] -->|Pair and approve locally| dsh
+```
+
+DSH Connect adapts T3 Connect's outbound tunnel design, readiness checks, and restart backoff. [Source and license credits](./NOTICE) · [T3 Connect architecture](https://github.com/pingdotgg/t3code/blob/0ccc538df5376d612b7294485a6ee224c2870855/docs/internals/06_t3-connect.md)
+
+## Install
+
+You need Node.js 24.9 or later, DSH `0.2.2-rc.5`, and pnpm. In DSH Discover, add this URL under **Custom plugin indexes**, then install **DSH Connect**.
 
 ```text
 https://raw.githubusercontent.com/Vanlee0129/dsh-connect/main/market/index.json
 ```
 
-也可以直接从 GitHub 安装。
+You can also install the beta directly from GitHub.
 
 ```sh
 dsh plugin --profile web add github:Vanlee0129/dsh-connect#v0.3.0-beta.1
 ```
 
-[GitHub Releases](https://github.com/Vanlee0129/dsh-connect/releases) 同时提供 `.tgz` 安装包。升级旧包时，用 `dsh plugin --profile web remove dsh-connect-nas` 卸载旧版本，再安装新版并重启 DSH。
+A `.tgz` package is also available. To upgrade an older installation, run `dsh plugin --profile web remove dsh-connect-nas`, install the new version, and restart DSH. [GitHub Releases](https://github.com/Vanlee0129/dsh-connect/releases)
 
-## 设置你自己的隧道
+## Set up your tunnel
 
-1. 在 Cloudflare 创建 remotely managed Tunnel。添加公开主机名，例如 `dsh.example.com`，把 HTTP 源站设为 `http://127.0.0.1:3080`。保留原始 HTTP Host，并启用 HTTPS 和 WebSocket。 [Cloudflare Tunnel 设置](https://developers.cloudflare.com/tunnel/get-started/)
-2. 在运行 DSH 的设备上安装 `cloudflared` 2025.4.0 或以上。把 Cloudflare 提供的 tunnel token 存到本机权限为 `0600` 的文件。服务器和 DSH 并行部署时，`cloudflared` 与 DSH 使用同一个网络命名空间。 [Cloudflare 令牌文件](https://developers.cloudflare.com/tunnel/reference/run-parameters/#token-file)
-3. 在同一台设备运行以下命令。`DSH_CONNECT_CLOUDFLARED` 可指定已安装的 `cloudflared` 路径。由系统服务启动 `cloudflared` 时，省略 `DSH_CONNECT_TUNNEL_TOKEN_FILE` 和该路径配置，DSH 复用现有隧道。
+1. Create a remotely managed Cloudflare Tunnel. Route a public hostname such as `dsh.example.com` to `http://127.0.0.1:3080`. Preserve the original HTTP Host header and enable HTTPS and WebSocket support. [Cloudflare Tunnel setup](https://developers.cloudflare.com/tunnel/get-started/)
+2. Install `cloudflared` 2025.4.0 or later on the DSH host. Save the Cloudflare tunnel token to a local file with permissions set to `0600`. If you run DSH and the connector in containers, put them in the same network namespace so the connector can reach the loopback origin. [Cloudflare token file option](https://developers.cloudflare.com/tunnel/reference/run-parameters/#token-file)
+3. Start DSH on that host.
 
 ```sh
 export DSH_CONNECT_URL=https://dsh.example.com
@@ -32,17 +52,27 @@ export DSH_CONNECT_TUNNEL_TOKEN_FILE=/absolute/path/cloudflared-token
 dsh web --host 127.0.0.1 --port 3080 --trusted-host dsh.example.com --no-open
 ```
 
-电脑浏览器使用 DSH 打印的本机启动地址登录，保留原端口。手机端使用 Cloudflare HTTPS。团队部署可以为整个 `dsh.example.com` 启用 Cloudflare Access 来限制访问身份。 [DSH 反向代理配置](https://deepseek-harness.github.io/deepseek-harness/en/guide/public-deployments)
+Set `DSH_CONNECT_CLOUDFLARED` if you need to specify the path to the connector binary. If a system service already runs the tunnel, omit both `DSH_CONNECT_TUNNEL_TOKEN_FILE` and `DSH_CONNECT_CLOUDFLARED`.
 
-## 从手机连接
+On your computer, open the local sign-in URL printed by DSH, including its original port. If DSH runs on a NAS, forward that port first with `ssh -N -L 3080:127.0.0.1:3080 nas-host`. The phone connects to the Cloudflare HTTPS hostname. For a team deployment, you can apply Cloudflare Access to the whole hostname. [DSH reverse proxy guide](https://deepseek-harness.github.io/deepseek-harness/en/guide/public-deployments)
 
-1. 在电脑上的 DSH 侧栏打开 **DSH Connect**，点击 **生成配对二维码**。二维码五分钟有效，可被一台设备领取。
-2. 手机扫码，点击 **连接这台设备**。核对手机和电脑显示的六位码，再在电脑上点击 **批准设备**。不认识的设备可以取消配对并重新生成二维码。
-3. 手机随后打开同一台 DSH 的 Web 界面。浏览器登录有效期和工具权限沿用 DSH。已登录的手机遵循 DSH 的会话管理策略，取消配对只作用于未兑换的链接。
+## Pair your phone
 
-NAS 上的本机管理界面可以用 `ssh -N -L 3080:127.0.0.1:3080 nas-host` 打开。Tunnels 的边缘连接及经过 Cloudflare 的流量遵循 Cloudflare 的信任模型。仅把配对权限授予可以操作这台 DSH 的人员。
+```mermaid
+flowchart LR
+    qr["Computer generates a QR code"] --> scan["Phone scans and requests access"]
+    scan --> compare["Check the six digits on both screens"]
+    compare --> approve["Approve on the computer"]
+    approve --> open["Phone opens DSH Web"]
+```
 
-## 开发
+1. On your computer, open **DSH Connect** in the DSH sidebar and click **生成配对二维码** (Generate pairing QR code). Each code is valid for five minutes and can be claimed by one device.
+2. Scan the QR code with your phone and tap **连接这台设备** (Connect this device). Check that both screens show the same six digits, then click **批准设备** (Approve device) on your computer. If you do not recognize the request, cancel it and generate a new code.
+3. After approval, the phone opens the same DSH Web instance. DSH manages the signed-in session, its duration, and tool permissions. Canceling a pairing invalidates its unused link.
+
+Traffic passes through Cloudflare and follows its trust model. Grant pairing access to people authorized to use your DSH instance.
+
+## Develop
 
 ```sh
 npm ci
@@ -50,4 +80,6 @@ npm test
 npm pack
 ```
 
-这是测试版。核心配对流程在真实 DSH 和本地 HTTPS 入口测试，Cloudflare 部署需要你自己的主机名和隧道配置。
+This is a beta. The pairing flow was tested with DSH and a local HTTPS endpoint. Deploying through Cloudflare requires your own hostname and tunnel.
+
+[MIT License](./LICENSE)
