@@ -1,0 +1,20 @@
+{
+  "name": "dsh-connect-nas",
+  "version": "0.3.0-beta.1",
+  "description": "Pair a phone with DeepSeek Harness over your own Cloudflare Tunnel",
+  "license": "MIT",
+  "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/Vanlee0129/dsh-connect.git" },
+  "homepage": "https://github.com/Vanlee0129/dsh-connect#readme",
+  "keywords": ["dsh-plugin", "deepseek-harness", "cloudflare-tunnel", "mobile"],
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./src/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["src", "cordis.patch.yml", "NOTICE"],
+  "engines": { "node": ">=24.9.0", "dsh": "0.2.2-rc.5" },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" }, "client": { "platform": "web" } },
+  "dependencies": { "qrcode": "1.5.4" },
+  "scripts": { "test": "node --test" }
+}
