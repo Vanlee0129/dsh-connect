@@ -19,6 +19,18 @@
       },
       "versions": [
         {
+          "version": "0.3.0-beta.2",
+          "publishTimestamp": 1796402076,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Vanlee0129/dsh-connect",
+            "commit": "9d71e8da2592f100fbfd91a3a424920e6a61369e"
+          },
+          "engines": {
+            "dsh": "0.2.2-rc.5"
+          }
+        },
+        {
           "version": "0.3.0-beta.1",
           "publishTimestamp": 1796401103,
           "source": {
@@ -30,7 +42,8 @@
             "dsh": "0.2.2-rc.5"
           }
         }
-      ]
+      ],
+      "icon": "../docs/images/logo.png"
     }
   ]
 }
